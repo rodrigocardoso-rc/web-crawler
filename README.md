@@ -1,97 +1,97 @@
-# Web Crawler — Live Stream Chat Monitor
+# Web Crawler — Monitor de Chat de Lives
 
-Collects and stores live chat messages from **Twitch**, **YouTube**, and **Kick** streams into MongoDB.
+Coleta e armazena mensagens de chat ao vivo do **Twitch**, **YouTube** e **Kick** no MongoDB.
 
-## Architecture
+## Arquitetura
 
 ```
 run-all.js
-├── kick/server.js    (port 3001) — Puppeteer-based chat scraper
-├── twitch/server.js  (port 3002) — IRC listener via tmi.js
-└── youtube/server.js (port 3003) — Puppeteer-based chat scraper
+├── kick/server.js    (porta 3001) — scraper de chat via Puppeteer
+├── twitch/server.js  (porta 3002) — listener de IRC via tmi.js
+└── youtube/server.js (porta 3003) — scraper de chat via Puppeteer
 
-server.js             (port 3000) — REST API for querying stored messages
+server.js             (porta 3000) — API REST para consultar as mensagens salvas
 ```
 
-Each platform service connects to MongoDB and saves every chat message with its author, channel, platform, and timestamp. Offline streams are retried automatically every 10 minutes.
+Cada serviço de plataforma conecta ao MongoDB e salva todas as mensagens com autor, canal, plataforma e timestamp. Streams offline são reprocessados automaticamente a cada 10 minutos.
 
-## Requirements
+## Requisitos
 
 - [Node.js](https://nodejs.org/) v18+
-- [MongoDB](https://www.mongodb.com/) (Atlas cloud or local instance)
-- A display / desktop environment (Puppeteer runs in non-headless mode for Kick and YouTube)
+- [MongoDB](https://www.mongodb.com/) (Atlas na nuvem ou instância local)
+- Ambiente com interface gráfica (o Puppeteer roda em modo não-headless para Kick e YouTube)
 
-## Setup
+## Configuração
 
-### 1. Clone and install
+### 1. Clonar e instalar dependências
 
 ```bash
-git clone <repo-url>
+git clone <url-do-repo>
 cd web-crawler
 npm install
 ```
 
-### 2. Configure environment variables
+### 2. Configurar variáveis de ambiente
 
-Copy the example file and fill in your MongoDB URI:
+Copie o arquivo de exemplo e preencha com sua URI do MongoDB:
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env`:
+Edite o `.env`:
 
 ```
-MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster.mongodb.net/DATABASE?appName=APP
+MONGODB_URI=mongodb+srv://USUARIO:SENHA@cluster.mongodb.net/BANCO?appName=APP
 ```
 
-For the sync utility, also set (optional — defaults to `mongodb://127.0.0.1:27017/local_db`):
+Para o utilitário de sincronização, configure também (opcional — padrão: `mongodb://127.0.0.1:27017/local_db`):
 
 ```
-LOCAL_MONGODB_URI=mongodb://127.0.0.1:27017/DATABASE
+LOCAL_MONGODB_URI=mongodb://127.0.0.1:27017/BANCO
 ```
 
-### 3. Configure channels
+### 3. Configurar canais
 
-Edit [config.js](config.js) and add the streamers you want to monitor:
+Edite o [config.js](config.js) e adicione os streamers que deseja monitorar:
 
 ```js
 module.exports = {
   kick: [
-    { name: "StreamerName", channel: "https://kick.com/streamer-slug" },
+    { name: "NomeDoStreamer", channel: "https://kick.com/slug-do-streamer" },
   ],
 
   twitch: [
-    "channelname",
+    "nomeDoCanal",
   ],
 
   youtube: [
-    { name: "StreamerName", channel: "https://www.youtube.com/@Handle/live" },
+    { name: "NomeDoStreamer", channel: "https://www.youtube.com/@Handle/live" },
   ],
 };
 ```
 
-## Running
+## Execução
 
-### Start all platform crawlers
+### Iniciar todos os crawlers
 
 ```bash
 npm run start:all
-# or
+# ou
 node run-all.js
 ```
 
-This spawns one process per platform. Logs from all three are printed to the same console.
+Inicia um processo por plataforma. Os logs das três aparecem no mesmo console.
 
-### Start the REST API server
+### Iniciar apenas a API REST
 
 ```bash
 npm start
-# or
+# ou
 node server.js
 ```
 
-### Start platforms individually
+### Iniciar as plataformas individualmente
 
 ```bash
 node kick/server.js
@@ -99,45 +99,45 @@ node twitch/server.js
 node youtube/server.js
 ```
 
-## REST API
+## API REST
 
-Base URL: `http://localhost:3000`
+URL base: `http://localhost:3000`
 
-| Method | Endpoint | Query params | Description |
-|--------|----------|--------------|-------------|
-| GET | `/amountMessages` | — | Total message count in the database |
-| GET | `/amountMessagesByName` | `name=<channel>` | Message count for a specific channel |
-| GET | `/amountMessagesByPlatform` | `platform=<TWITCH\|YOUTUBE\|KICK>` | Message count for a platform |
+| Método | Endpoint | Parâmetros | Descrição |
+|--------|----------|------------|-----------|
+| GET | `/amountMessages` | — | Total de mensagens no banco |
+| GET | `/amountMessagesByName` | `name=<canal>` | Total de mensagens de um canal específico |
+| GET | `/amountMessagesByPlatform` | `platform=<TWITCH\|YOUTUBE\|KICK>` | Total de mensagens por plataforma |
 
-Each platform service also exposes:
+Cada serviço de plataforma também expõe:
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/onlineStreams` | Currently monitored live streams |
-| GET | `/offlineStreams` | Streams currently offline / retrying |
+| Método | Endpoint | Descrição |
+|--------|----------|-----------|
+| GET | `/onlineStreams` | Streams atualmente ao vivo e sendo monitoradas |
+| GET | `/offlineStreams` | Streams offline aguardando nova tentativa |
 
-## Sync utility
+## Utilitário de sincronização
 
-Copies all documents from the cloud MongoDB to a local MongoDB instance, deduplicating on the way:
+Copia todos os documentos do MongoDB na nuvem para uma instância local, removendo duplicatas:
 
 ```bash
 npm run sync
 ```
 
-Requires both `MONGODB_URI` (cloud) and `LOCAL_MONGODB_URI` (local) to be set in `.env`.
+Requer `MONGODB_URI` (nuvem) e `LOCAL_MONGODB_URI` (local) definidos no `.env`.
 
-## Data model
+## Modelo de dados
 
 ```js
 {
   platform:  String,  // "KICK" | "TWITCH" | "YOUTUBE"
-  channel:   String,  // channel/streamer name
-  message:   String,  // chat message text
-  author:    String,  // username
+  channel:   String,  // nome do canal/streamer
+  message:   String,  // texto da mensagem
+  author:    String,  // nome de usuário
   timestamp: Date,
 }
 ```
 
-## License
+## Licença
 
 ISC
