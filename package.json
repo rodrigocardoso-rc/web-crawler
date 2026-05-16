@@ -1,0 +1,23 @@
+{
+  "name": "web-crawler",
+  "version": "1.0.0",
+  "description": "Multi-platform live stream chat crawler for Twitch, YouTube, and Kick",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:all": "node run-all.js",
+    "sync": "node utils/syncCloudToLocal.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": ["webcrawler", "twitch", "youtube", "kick", "chat", "livestream"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "mongodb": "^6.20.0",
+    "mongoose": "^8.19.3",
+    "puppeteer": "^24.27.0",
+    "tmi.js": "^1.8.5"
+  }
+}
